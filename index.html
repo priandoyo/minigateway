@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MiniGateway | API Server & Gateway Lab</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <aside class="sidebar">
+    <div class="brand"><div class="brand-mark">M</div><div><strong>MiniGateway</strong><small>API Server & Gateway Lab</small></div></div>
+    <nav id="navigation">
+      <button class="nav-link active" data-page="dashboard">▦ <span>Dashboard</span></button>
+      <button class="nav-link" data-page="apis">⌘ <span>API Explorer</span></button>
+      <button class="nav-link" data-page="customers">♙ <span>Customers</span></button>
+      <button class="nav-link" data-page="accounts">▤ <span>Accounts</span></button>
+      <button class="nav-link" data-page="transactions">⇄ <span>Transactions</span></button>
+      <button class="nav-link" data-page="playground">⌁ <span>API Playground</span></button>
+      <button class="nav-link" data-page="gateway">◇ <span>Gateway (Kong)</span></button>
+      <button class="nav-link" data-page="health">♡ <span>System Health</span></button>
+    </nav>
+    <div class="sidebar-footer"><span class="status-dot"></span> MiniGateway v1.0 <small>Flask + SQLite + Kong</small></div>
+  </aside>
+
+  <main class="main-content">
+    <header class="topbar">
+      <div><div class="eyebrow">API INFRASTRUCTURE WORKSHOP</div><h1 id="page-title">Dashboard</h1><p id="page-subtitle">Understand how clients, gateways and API servers work together.</p></div>
+      <div class="top-status"><span id="api-status" class="pill neutral">API Server: checking</span><span id="kong-status" class="pill neutral">Kong: checking</span></div>
+    </header>
+
+    <section class="page active" id="page-dashboard">
+      <div class="metric-grid">
+        <article class="metric-card blue"><span class="metric-icon">♙</span><div><strong id="customer-count">—</strong><span>Customers</span></div></article>
+        <article class="metric-card green"><span class="metric-icon">▤</span><div><strong id="account-count">—</strong><span>Accounts</span></div></article>
+        <article class="metric-card purple"><span class="metric-icon">⇄</span><div><strong id="transaction-count">—</strong><span>Transactions</span></div></article>
+        <article class="metric-card orange"><span class="metric-icon">⌘</span><div><strong>6</strong><span>API Endpoints</span></div></article>
+      </div>
+      <div class="content-grid">
+        <article class="panel architecture-panel">
+          <div class="panel-heading"><div><h2>Request architecture</h2><p>Follow the request from the client to persistent data.</p></div><span class="tag">LIVE DESIGN</span></div>
+          <div class="architecture-flow">
+            <div class="architecture-node"><b>▣</b><strong>Client</strong><small>Browser / Postman</small></div><span class="flow-arrow">→</span>
+            <div class="architecture-node gateway-node"><b>◇</b><strong>Kong Gateway</strong><small>Port 8000</small></div><span class="flow-arrow">→</span>
+            <div class="architecture-node server-node"><b>⌘</b><strong>Flask API</strong><small>Port 5000</small></div><span class="flow-arrow">→</span>
+            <div class="architecture-node"><b>▤</b><strong>SQLite</strong><small>bank.db</small></div>
+          </div>
+          <div class="responsibility-grid">
+            <div><h3>Kong Gateway</h3><p>Authentication · Rate limiting · Routing · CORS</p></div>
+            <div><h3>Flask API Server</h3><p>Business logic · Validation · Database operations · JSON responses</p></div>
+          </div>
+        </article>
+        <article class="panel"><div class="panel-heading"><div><h2>API endpoints</h2><p>Available workshop routes</p></div></div><div id="endpoint-summary" class="endpoint-summary"></div></article>
+      </div>
+      <article class="panel note-panel"><strong>Workshop focus</strong><p>The banking data is a sample business context. The learning objective is API infrastructure: what the API server does, what Kong controls, and how gateway policies affect requests.</p></article>
+    </section>
+
+    <section class="page" id="page-apis">
+      <article class="panel"><div class="panel-heading"><div><h2>API Explorer</h2><p>Inspect the endpoints exposed by the Flask API through Kong.</p></div></div><div id="api-table"></div></article>
+    </section>
+
+    <section class="page" id="page-customers">
+      <article class="panel"><div class="panel-heading"><div><h2>Customers</h2><p>Sample customer records returned by the API.</p></div><input id="customer-search" class="search-input" placeholder="Search customers..."></div><div id="customers-table"></div></article>
+    </section>
+
+    <section class="page" id="page-accounts">
+      <article class="panel"><div class="panel-heading"><div><h2>Accounts</h2><p>Customer and account relationship (one-to-many).</p></div></div><div id="accounts-table"></div></article>
+    </section>
+
+    <section class="page" id="page-transactions">
+      <article class="panel"><div class="panel-heading"><div><h2>Transactions</h2><p>Transaction history for a selected account.</p></div><select id="transaction-account" class="search-input"></select></div><div id="transactions-table"></div></article>
+      <article class="panel transfer-panel"><div class="panel-heading"><div><h2>Simulate a transfer</h2><p>This updates the SQLite sample data. Do not use real banking information.</p></div><span class="tag">DEMO ONLY</span></div>
+        <form id="transfer-form" class="form-grid">
+          <label>From account<select id="from-account" required></select></label>
+          <label>To account<select id="to-account" required></select></label>
+          <label>Amount (IDR)<input id="transfer-amount" type="number" min="1" step="1" placeholder="500000" required></label>
+          <div class="form-action"><button class="button primary" type="submit">Submit transfer</button></div>
+        </form><div id="transfer-result" class="result-box hidden"></div>
+      </article>
+    </section>
+
+    <section class="page" id="page-playground">
+      <article class="panel"><div class="panel-heading"><div><h2>API Playground</h2><p>Send a request through Kong and inspect the response.</p></div><span class="tag">REQUEST VIA GATEWAY</span></div>
+        <form id="playground-form">
+          <div class="request-row"><select id="request-method"><option>GET</option><option>POST</option></select><input id="request-path" value="/api/customers" required><button class="button primary" type="submit">▶ Send request</button></div>
+          <label class="field-label" for="request-body">JSON request body (used for POST)</label>
+          <textarea id="request-body" rows="6">{
+  "from_account_id": "AC001",
+  "to_account_id": "AC003",
+  "amount": 500000
+}</textarea>
+        </form>
+        <div class="response-heading"><strong>Response</strong><span id="response-status" class="pill neutral">No request yet</span></div>
+        <pre id="response-output" class="code-output">Send a request to see the JSON response here.</pre>
+      </article>
+    </section>
+
+    <section class="page" id="page-gateway">
+      <div class="content-grid">
+        <article class="panel"><div class="panel-heading"><div><h2>Kong Gateway</h2><p>Gateway configuration used by this workshop.</p></div><span id="gateway-page-status" class="pill neutral">Checking</span></div>
+          <div class="config-list"><div><span>Deployment mode</span><strong>DB-less / declarative</strong></div><div><span>Proxy address</span><strong>Port 8000</strong></div><div><span>Backend service</span><strong>Flask :5000</strong></div><div><span>Authentication</span><strong>Key Auth</strong></div><div><span>Rate limit</span><strong>10 requests / minute</strong></div><div><span>Rate limit policy</span><strong>Local (single node demo)</strong></div></div>
+        </article>
+        <article class="panel"><div class="panel-heading"><div><h2>Demo credentials</h2><p>For workshop testing only.</p></div></div><label class="field-label">API key</label><div class="copy-row"><code id="demo-key">minigateway-demo-key</code><button class="button secondary" id="copy-key" type="button">Copy</button></div><p class="warning-text">This demo key is intentionally visible in the training frontend. Never place production API secrets in browser JavaScript.</p></article>
+      </div>
+      <article class="panel"><h2>What Kong demonstrates</h2><div class="feature-grid"><div><b>Authentication</b><p>Reject requests without a valid API key.</p></div><div><b>Rate limiting</b><p>Return HTTP 429 after the configured request limit.</p></div><div><b>Routing</b><p>Forward /api requests to the Flask backend.</p></div><div><b>CORS</b><p>Allow the separate dashboard origin to call the gateway.</p></div></div></article>
+    </section>
+
+    <section class="page" id="page-health">
+      <div class="health-grid"><article class="panel"><div class="panel-heading"><h2>Flask API Server</h2><span id="health-api" class="pill neutral">Checking</span></div><p>Application logic and API endpoints.</p><code>http://localhost:5000</code></article><article class="panel"><div class="panel-heading"><h2>Kong Gateway</h2><span id="health-kong" class="pill neutral">Checking</span></div><p>Gateway proxy and request policies.</p><code>http://localhost:8000</code></article><article class="panel"><div class="panel-heading"><h2>SQLite Database</h2><span id="health-db" class="pill neutral">Checking</span></div><p>Sample customers, accounts and transactions.</p><code>bank.db</code></article></div>
+      <button id="refresh-health" class="button primary">Refresh system status</button>
+    </section>
+    <footer class="footer">MiniGateway v1.0 · API Server & API Gateway Workshop · Educational demonstration only</footer>
+  </main>
+  <div id="toast" class="toast" role="status"></div>
+  <script src="/app.js"></script>
+</body>
+</html>

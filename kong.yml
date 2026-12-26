@@ -1,0 +1,46 @@
+_format_version: "3.0"
+_transform: true
+
+services:
+  - name: minigateway-api
+    url: http://host.docker.internal:5000
+    routes:
+      - name: minigateway-api-route
+        paths:
+          - /api
+        strip_path: false
+    plugins:
+      - name: cors
+        config:
+          origins:
+            - "*"
+          methods:
+            - GET
+            - POST
+            - OPTIONS
+          headers:
+            - Accept
+            - Authorization
+            - Content-Type
+            - apikey
+          exposed_headers:
+            - X-RateLimit-Limit-Minute
+            - X-RateLimit-Remaining-Minute
+          credentials: false
+          max_age: 3600
+      - name: key-auth
+        config:
+          key_names:
+            - apikey
+          hide_credentials: true
+      - name: rate-limiting
+        config:
+          minute: 10
+          policy: local
+          limit_by: consumer
+          fault_tolerant: true
+
+consumers:
+  - username: workshop-student
+    keyauth_credentials:
+      - key: minigateway-demo-key
