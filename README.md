@@ -306,12 +306,209 @@ Participants should understand:
 8. Infrastructure discovery and IP inventory.
 9. Container monitoring and resource consumption.
 10. Database inspection using SQLite.
+11. API key protection and secrets management.
+12. Basic API security principles.
 
-## 12. Security Notes
+## 12. API Security and Secrets Management
+
+API security involves protecting API endpoints, authenticating consumers, controlling access and safeguarding credentials.
+
+MiniGateway demonstrates API security through Kong Gateway's authentication and rate-limiting plugins.
+
+### 12.1 API Key Authentication
+
+An API key is a credential used to identify and authenticate an API consumer.
+
+MiniGateway uses the Kong Key Authentication plugin.
+
+The current demonstration API key is:
+
+```text
+minigateway-demo-key
+```
+
+It is configured in `kong.yml`:
+
+```yaml
+consumers:
+  - username: workshop-student
+    keyauth_credentials:
+      - key: minigateway-demo-key
+```
+
+The configuration defines:
+
+| Component | Value | Purpose |
+|---|---|---|
+| Consumer | `workshop-student` | Identifies the API consumer |
+| Authentication plugin | `key-auth` | Validates API credentials |
+| API key | `minigateway-demo-key` | Authenticates the consumer |
+| Header | `apikey` | Carries the credential in API requests |
+
+Example API request:
+
+```bash
+curl -i http://localhost:8000/api/health \
+  -H "apikey: minigateway-demo-key"
+```
+
+Kong validates the key and associates the request with the corresponding consumer before forwarding it to Flask.
+
+### 12.2 API Key Protection
+
+API keys should be treated as secrets because anyone possessing a valid key may be able to access protected API endpoints.
+
+The current MiniGateway key is a demonstration credential, intentionally included in the repository for workshop purposes.
+
+**Important:** Never use this demonstration key in production.
+
+The current key is present in:
+
+- `kong.yml` — Kong consumer credential.
+- `app.js` — Dashboard API credential.
+
+Anything embedded in browser JavaScript can be inspected through browser developer tools. Therefore, the API key in `app.js` is not confidential.
+
+For production systems:
+
+- Do not embed privileged API keys in frontend JavaScript.
+- Do not commit real API keys to public GitHub repositories.
+- Use a trusted backend or secure client to handle credentials.
+- Restrict access to API servers so consumers cannot bypass gateway policies.
+- Use HTTPS to protect credentials in transit.
+- Rotate or revoke compromised credentials.
+
+### 12.3 Other Secrets to Protect
+
+API keys are only one type of sensitive credential.
+
+| Secret | Purpose |
+|---|---|
+| API keys | Authenticate API consumers |
+| Database passwords | Access database systems |
+| JWT signing keys | Sign and validate authentication tokens |
+| OAuth client secrets | Authenticate applications |
+| TLS private keys | Protect encrypted communications |
+| SSH private keys | Authenticate server access |
+| Kong Admin API credentials | Protect gateway administration |
+| Database encryption keys | Decrypt protected database information |
+
+### 12.4 Configuration vs Secrets
+
+Not all configuration information needs to be confidential.
+
+| Configuration | Example | Classification |
+|---|---|---|
+| API endpoint | `/api/customers` | Configuration |
+| Server hostname | `localhost` | Configuration |
+| Port number | `8000` | Configuration |
+| Consumer name | `workshop-student` | Configuration |
+| Rate limit | 10 requests/minute | Configuration |
+| API key | `minigateway-demo-key` | Secret |
+| Database password | Database credential | Secret |
+| JWT signing key | Token signing credential | Secret |
+
+Configuration describes how an application operates. Secrets provide access, authentication, signing or decryption capabilities.
+
+### 12.5 Secrets Management
+
+Secrets should be stored and managed separately from application source code.
+
+Common secrets management approaches include:
+
+| Tool | Purpose |
+|---|---|
+| Environment variables | Inject credentials into applications |
+| `.env` files | Local development configuration |
+| Docker Secrets | Supply secrets to containers |
+| Kubernetes Secrets | Manage credentials in Kubernetes |
+| HashiCorp Vault | Centralized secrets management |
+| Google Secret Manager | Google Cloud secrets management |
+| AWS Secrets Manager | AWS secrets management |
+| Azure Key Vault | Microsoft cloud secrets management |
+
+Environment variables and ordinary `.env` files are convenient, but are not encrypted secret vaults by themselves.
+
+### 12.6 Protect Secrets in Git
+
+Never commit real credentials to GitHub.
+
+Add the following entries to `.gitignore`:
+
+```gitignore
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+```
+
+An `.env.example` file may contain placeholder values to document required configuration without exposing actual credentials.
+
+Example:
+
+```text
+API_KEY=replace-with-your-demo-key
+DATABASE_PASSWORD=replace-with-your-password
+```
+
+If a real API key is accidentally exposed, revoke or rotate it. Deleting it from the latest source file does not invalidate the credential or remove it from Git history.
+
+### 12.7 API Consumer Management
+
+Kong supports multiple consumers, each with its own API key.
+
+Example:
+
+```yaml
+consumers:
+  - username: workshop-student
+    keyauth_credentials:
+      - key: minigateway-demo-key
+
+  - username: workshop-admin
+    keyauth_credentials:
+      - key: minigateway-admin-key
+```
+
+This demonstrates how different API consumers can authenticate independently.
+
+For a production environment, use securely generated credentials, avoid storing plaintext secrets in public configuration files, and implement appropriate credential rotation and revocation procedures.
+
+### 12.8 Additional API Security Considerations
+
+Beyond API key authentication and rate limiting, production API security should consider:
+
+| Security control | Purpose |
+|---|---|
+| HTTPS / TLS | Encrypt API communications |
+| Authentication | Verify API consumers |
+| Authorization | Control which resources consumers can access |
+| Rate limiting | Restrict excessive requests |
+| Input validation | Prevent invalid or malicious input |
+| CORS | Control browser cross-origin access |
+| Request logging | Support monitoring and investigation |
+| Audit logging | Track security-relevant activities |
+| Network restrictions | Limit direct access to backend services |
+| Secrets management | Protect credentials and cryptographic keys |
+
+CORS is a browser access control mechanism, not a replacement for authentication or authorization.
+
+## 13. Security Notes
 
 - The API key is a public demonstration credential, not a production secret.
 - Never reuse the demo API key in production.
+- The current dashboard exposes its demo API key in browser JavaScript.
 - The Kong Admin API is not published by this Compose file.
 - Direct Flask access bypasses Kong gateway policies. Restrict direct access in a real deployment.
 - Rate limiting uses the `local` policy, suitable for this single-node workshop.
-- The sample application is
+- The sample application is for local or controlled training use, not real financial activity or public production deployment.
+- Production deployments should implement proper secrets management, TLS, access controls, monitoring and credential rotation.
+
+---
+
+**Repository:** https://github.com/priandoyo/minigateway
+
+**Technology stack:** Python · Flask · SQLite · Docker · Kong Gateway OSS · HTML · CSS · JavaScript
+
+**Environment:** Google Cloud Shell
